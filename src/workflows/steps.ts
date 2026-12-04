@@ -276,7 +276,9 @@ export async function prepareVideoStep(shotId: string): Promise<number> {
   const [shot] = await sql<Shot[]>`select * from shots where id = ${shotId}`;
   const project = (await getProject(shot.project_id))!;
   const model = VIDEO_MODELS[project.settings.videoModel];
-  const needed = (shot.planned_duration ?? 5) + 0.25;
+  // Transitions overlap neighbouring clips slightly; up to ~0.5s is covered by holding the last frame
+  // rather than paying for an extra second of generation.
+  const needed = Math.max(1, (shot.planned_duration ?? 5) - 0.5);
   const durations = planClipDurations(needed, model.durations);
   const unchanged =
     shot.video_parts.length === durations.length &&
@@ -462,12 +464,12 @@ export async function renderAudioStep(projectId: string): Promise<string> {
 }
 renderAudioStep.maxRetries = 2;
 
-export async function finalizeStep(projectId: string, pieceUrls: string[], audioUrl: string) {
+export async function finalizeStep(projectId: string, pieceUrls: string[]) {
   "use step";
   const project = (await getProject(projectId))!;
   const { url, thumb, duration } = await withTempDir(async (dir) => {
     const out = path.join(dir, "final.mp4");
-    await finalizeVideo(pieceUrls, audioUrl, dir, out);
+    await finalizeVideo(pieceUrls, dir, out);
     const duration = await probeDuration(out);
     const safeTitle = project.title.replace(/[^a-zA-Z0-9-_ ]/g, "").trim().replace(/\s+/g, "-").slice(0, 60) || "ad";
     const url = await putFile(`projects/${projectId}/final/${safeTitle}.mp4`, { filePath: out }, "video/mp4");

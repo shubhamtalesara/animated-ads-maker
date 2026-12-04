@@ -23,7 +23,6 @@ export const POST = handle(async (req: Request) => {
   };
   if (!body.script?.trim()) throw new HttpError(400, "Script is required");
   const settings = { ...defaultSettings(body.style ?? ""), ...(body.settings ?? {}) } as ProjectSettings;
-  if (!settings.voiceId) throw new HttpError(400, "Pick an ElevenLabs voice");
   try {
     const id = await createProject({
       title: body.title?.trim() ?? "",

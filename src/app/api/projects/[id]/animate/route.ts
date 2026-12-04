@@ -14,8 +14,6 @@ export const POST = handle(async (req: Request, ctx: RouteContext<"/api/projects
   const missing = shots.filter((s) => !s.selected_image_id);
   if (missing.length) throw new HttpError(400, `${missing.length} shot(s) have no image yet.`);
   const sql = await db();
-  const noVo = await sql`select number from scenes where project_id = ${id} and vo_text <> '' and vo_status <> 'done'`;
-  if (noVo.length) throw new HttpError(400, `Voiceover missing for scene(s) ${noVo.map((r) => r.number).join(", ")}.`);
   if (body.shotIds?.length) {
     await sql`update shots set video_status = 'pending' where id in ${sql(body.shotIds)} and project_id = ${id}`;
   }

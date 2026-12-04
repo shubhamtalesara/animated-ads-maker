@@ -50,7 +50,7 @@ export default function ProjectPage() {
     !!data &&
     (BUSY.includes(data.project.status) ||
       data.shots.some((s) => s.image_status === "running" || s.video_status === "running") ||
-      data.scenes.some((s) => s.vo_status === "running"));
+      false);
 
   useEffect(() => {
     load();
@@ -66,7 +66,7 @@ export default function ProjectPage() {
     ? [
         status,
         data.project.settings.videoModel,
-        ...data.scenes.map((s) => s.vo_duration ?? 0),
+        data.project.settings.clipSeconds ?? 5,
         ...data.shots.map((s) => `${s.selected_image_id ? 1 : 0}${s.clip_url ? 1 : 0}`),
       ].join("|")
     : "";
@@ -103,7 +103,7 @@ export default function ProjectPage() {
   if (!data) return <div className="text-sm text-zinc-500">Loading…</div>;
   const { project, scenes, shots } = data;
   const allImagesReady = shots.length > 0 && shots.every((s) => s.selected_image_id);
-  const allVoReady = scenes.every((s) => !s.vo_text.trim() || s.vo_status === "done");
+  const allVoReady = true;
   const allClips = shots.every((s) => s.clip_url);
   const canAnimate = !BUSY.includes(project.status) && allImagesReady && allVoReady;
   const busyNow = BUSY.includes(project.status);
@@ -131,7 +131,7 @@ export default function ProjectPage() {
           <Button variant="secondary" onClick={() => setShowSettings((v) => !v)}>{showSettings ? "Hide settings" : "Settings"}</Button>
           {(project.status === "draft" || (project.status === "failed" && !allImagesReady)) && (
             <Button loading={busy === "gen"} onClick={() => run("gen", () => api(`/api/projects/${id}/generate`, { method: "POST", json: {} }))}>
-              Generate stills & voiceover
+              Generate stills
             </Button>
           )}
           {project.status === "done" && allClips && (
@@ -176,7 +176,7 @@ export default function ProjectPage() {
               <a href={project.final_url} target="_blank" rel="noreferrer" className="rounded-lg border border-zinc-700 bg-zinc-800 px-4 py-2 text-sm hover:bg-zinc-700">Open in new tab</a>
             </div>
             <p className="text-xs text-zinc-500">
-              To change music, transitions or timing, edit them in Settings and click <b>Re-render edit</b>. That reuses the
+              To change transitions or shot length, edit them in Settings and click <b>Re-render edit</b>. That reuses the
               existing clips, so it costs nothing. To redo one clip, use <b>Re-animate</b> on that shot.
             </p>
           </div>
@@ -188,10 +188,10 @@ export default function ProjectPage() {
         <Card className="flex flex-wrap items-center justify-between gap-4 border-violet-900/60 bg-violet-950/30 p-4">
           <div className="text-sm">
             <div className="font-medium text-zinc-100">
-              {allImagesReady && allVoReady ? "Ready to animate" : "Waiting for stills / voiceover"}
+              {allImagesReady && allVoReady ? "Ready to animate" : "Waiting for stills"}
             </div>
             <div className="text-zinc-400">
-              Pick the best image for each shot and check the voiceover. Animation is the expensive step.
+              Pick the best image for each shot. Animation is the expensive step.
               {estimate && (
                 <>
                   {" "}≈ <b className="text-zinc-200">{Math.round(estimate.videoSeconds)}s</b> of video in {estimate.requests} clip request(s)
@@ -261,18 +261,8 @@ function SceneCard({
   locked: boolean;
   onReload: () => Promise<void>;
   onZoom: (url: string) => void;
-  projectStatus: string;
+  projectStatus?: string;
 }) {
-  const [vo, setVo] = useState(scene.vo_text);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
-  // Reset the editor when the saved text changes on the server.
-  const [savedVo, setSavedVo] = useState(scene.vo_text);
-  if (savedVo !== scene.vo_text) {
-    setSavedVo(scene.vo_text);
-    setVo(scene.vo_text);
-  }
-  const dirty = vo !== scene.vo_text;
 
   return (
     <Card className="overflow-hidden">
@@ -296,40 +286,10 @@ function SceneCard({
       </div>
 
       <div className="grid gap-4 p-4 lg:grid-cols-[320px_1fr]">
-        {/* Voiceover */}
+        {/* Scene description (from the script) */}
         <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-medium uppercase tracking-wide text-zinc-500">Voiceover</span>
-            <StatusBadge status={scene.vo_status === "done" ? "done" : scene.vo_status} />
-          </div>
-          <textarea className={`${inputCls} min-h-[80px]`} value={vo} onChange={(e) => setVo(e.target.value)} disabled={locked} />
-          {scene.vo_url && <audio key={scene.vo_url} src={scene.vo_url} controls className="h-8 w-full" />}
-          <div className="flex items-center justify-between text-xs text-zinc-500">
-            <span>{scene.vo_duration ? `${scene.vo_duration.toFixed(1)}s` : ""}</span>
-            <Button
-              variant="secondary"
-              className="!px-2.5 !py-1 !text-xs"
-              loading={busy}
-              disabled={locked}
-              onClick={async () => {
-                setBusy(true);
-                setErr("");
-                try {
-                  await api(`/api/scenes/${scene.id}`, { method: "POST", json: { action: "regenerate-vo", vo_text: vo } });
-                  await onReload();
-                } catch (e) {
-                  setErr((e as Error).message);
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              {dirty ? "Save & regenerate" : "Regenerate VO"}
-            </Button>
-          </div>
-          {scene.vo_error && <div className="text-xs text-red-400">{scene.vo_error}</div>}
-          {err && <div className="text-xs text-red-400">{err}</div>}
-          {projectStatus === "done" && dirty && <div className="text-xs text-amber-400">Changing VO after animation changes timing. Re-render afterwards.</div>}
+          <div className="text-xs font-medium uppercase tracking-wide text-zinc-500">Visual</div>
+          <p className="whitespace-pre-line text-sm leading-relaxed text-zinc-300">{scene.visual}</p>
         </div>
 
         {/* Shots */}
@@ -538,11 +498,6 @@ function ProjectSettingsPanel({ data, music, onSaved, disabled }: { data: Data; 
   const [direction, setDirection] = useState(data.project.direction);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const voiceChanged =
-    settings.voiceId !== data.project.settings.voiceId ||
-    settings.voiceModel !== data.project.settings.voiceModel ||
-    settings.speed !== data.project.settings.speed ||
-    settings.stability !== data.project.settings.stability;
 
   return (
     <div className="space-y-4">
@@ -567,12 +522,6 @@ function ProjectSettingsPanel({ data, music, onSaved, disabled }: { data: Data; 
             setErr("");
             try {
               await api(`/api/projects/${data.project.id}`, { method: "PATCH", json: { settings, style, direction } });
-              if (voiceChanged && confirm("Voice settings changed. Regenerate the voiceover for all scenes now?")) {
-                await api(`/api/projects/${data.project.id}/generate`, {
-                  method: "POST",
-                  json: { sceneIds: data.scenes.map((s) => s.id) },
-                });
-              }
               await onSaved();
             } catch (e) {
               setErr((e as Error).message);
@@ -584,7 +533,7 @@ function ProjectSettingsPanel({ data, music, onSaved, disabled }: { data: Data; 
           Save settings
         </Button>
         <span className="text-xs text-zinc-500">
-          Music, volume, transitions, pauses and output size only need <b>Re-render edit</b>, so there are no new generation costs. Current
+          Transitions and output size only need <b>Re-render edit</b> (no new generation cost). Changing seconds per shot needs the clips re-animated. Current
           transitions: {TRANSITIONS[settings.sceneTransition].label} / {TRANSITIONS[settings.shotTransition].label}.
         </span>
         <ErrorNote>{err}</ErrorNote>

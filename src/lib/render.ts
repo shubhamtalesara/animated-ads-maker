@@ -131,17 +131,17 @@ export async function renderAudio(
   ]);
 }
 
-/** Join rendered pieces without re-encoding and add the soundtrack. */
-export async function finalizeVideo(pieceUrls: string[], audioUrl: string, workDir: string, out: string): Promise<void> {
+/** Join rendered pieces without re-encoding. A silent audio track is added because some ad platforms reject video-only files. */
+export async function finalizeVideo(pieceUrls: string[], workDir: string, out: string): Promise<void> {
   const list = path.join(workDir, "pieces.txt");
   await writeFile(list, pieceUrls.map((u) => `file '${ffmpegInput(u).replace(/'/g, "'\\''")}'`).join("\n"));
   await runFfmpeg([
     "-f", "concat", "-safe", "0",
     "-protocol_whitelist", "file,http,https,tcp,tls,crypto",
     "-i", list,
-    "-i", ffmpegInput(audioUrl),
+    "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
     "-map", "0:v", "-map", "1:a",
-    "-c:v", "copy", "-c:a", "copy",
+    "-c:v", "copy", "-c:a", "aac", "-b:a", "64k",
     "-shortest",
     "-movflags", "+faststart",
     out,

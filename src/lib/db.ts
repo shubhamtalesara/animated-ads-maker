@@ -142,6 +142,8 @@ export type ProjectSettings = {
   shotTransition: TransitionKind;
   scenePadding: number; // seconds of breathing room after each VO line
   outputHeight: 1920 | 1280;
+  /** Length of each shot on screen, in seconds (visual-only edit, no voiceover). */
+  clipSeconds?: number;
 };
 
 export type ProjectStatus =

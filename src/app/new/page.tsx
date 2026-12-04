@@ -26,12 +26,13 @@ function initialSettings(): ProjectSettings {
     similarity: 0.75,
     styleExaggeration: 0.2,
     speed: 1,
-    musicTrackId: "random",
+    musicTrackId: null,
     musicVolume: 0.22,
     sceneTransition: "crossfade",
     shotTransition: "cut",
     scenePadding: 0.5,
     outputHeight: 1920,
+    clipSeconds: 5,
   };
   return base;
 }
@@ -65,9 +66,8 @@ export default function NewAdPage() {
     return { ...rawSettings, sceneTransition: t.scene, shotTransition: t.shot };
   }, [rawSettings, style, touchedTransitions]);
   const parsed = useMemo(() => parseScript(script), [script]);
-  const words = parsed.scenes.reduce((n, s) => n + s.vo.split(/\s+/).filter(Boolean).length, 0);
   const shotCount = parsed.scenes.reduce((n, s) => n + s.shots.length, 0);
-  const estSeconds = words / 2.5 + parsed.scenes.length * settings.scenePadding;
+  const estSeconds = shotCount * (settings.clipSeconds ?? 5);
 
 
   const imageAssets = (assets ?? []).filter((a) => a.kind !== "music");
@@ -76,7 +76,6 @@ export default function NewAdPage() {
   async function submit() {
     setErr("");
     if (!parsed.scenes.length) return setErr(parsed.warnings[0] ?? "Add a script");
-    if (!settings.voiceId) return setErr("Pick an ElevenLabs voice");
     setBusy(true);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
@@ -97,7 +96,7 @@ export default function NewAdPage() {
       <div>
         <h1 className="text-2xl font-semibold">New ad</h1>
         <p className="text-sm text-zinc-400">
-          Paste the script. Stills and voiceover are generated first. You review them, then approve the animation and the final edit.
+          Paste the script. Stills are generated first. You pick the best ones, then approve the animation. Clips are joined with transitions (no voiceover, no music).
         </p>
       </div>
 
@@ -137,7 +136,7 @@ export default function NewAdPage() {
                       <div className="font-medium text-zinc-200">
                         {s.number}. {s.title} {s.shots.length > 1 && <span className="text-violet-400">· {s.shots.length} shots</span>}
                       </div>
-                      <div className="line-clamp-2 text-zinc-500">“{s.vo}”</div>
+                      <div className="line-clamp-2 text-zinc-500">{s.visual}</div>
                     </div>
                   ))}
                 </div>
@@ -188,6 +187,7 @@ export default function NewAdPage() {
         <SettingsForm
           value={settings}
           music={music}
+          sections={["images", "animation", "edit"]}
           onChange={(s) => {
             if (s.sceneTransition !== settings.sceneTransition || s.shotTransition !== settings.shotTransition) setTouchedTransitions(true);
             setSettings(s);
@@ -198,7 +198,7 @@ export default function NewAdPage() {
       <div className="sticky bottom-0 -mx-6 flex items-center justify-end gap-3 border-t border-zinc-800 bg-zinc-950/90 px-6 py-4 backdrop-blur">
         <ErrorNote>{err}</ErrorNote>
         <Button loading={busy} onClick={submit} className="px-6">
-          Generate stills & voiceover →
+          Generate stills →
         </Button>
       </div>
     </div>

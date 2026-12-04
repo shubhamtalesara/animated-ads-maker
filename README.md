@@ -4,10 +4,9 @@ You paste a script with visual direction. The app then:
 
 1. **Parses** it deterministically (no LLM): `[SCENE N — TITLE]`, `VO:`, `Visual:`, optional `* Shot 1:` montage bullets, optional `Transition:` lines, and a trailing **Visual direction** block that is applied to every shot.
 2. **Generates the stills** with Higgsfield (N variants per shot, 9:16). Your character sheets and product packaging go in as reference images.
-3. **Generates the voiceover** with ElevenLabs, one take per scene, with neighbouring lines as context so the delivery flows.
-4. **Review:** you pick the best still per shot, edit prompts, and regenerate single shots or single VO lines.
-5. **Animates** each approved still with Higgsfield image-to-video. Clip length follows the VO. Shots longer than the model's maximum are extended by animating again from the last frame.
-6. **Edits**: a frame-accurate timeline, transitions (dissolve, whip pan, dip to black, and others), the VO placed per scene, music looped and ducked under the voice, and loudness normalised to -14 LUFS.
+3. **Review:** you pick the best still per shot, edit prompts, and regenerate single shots.
+4. **Animates** each approved still with Higgsfield image-to-video, at a fixed length per shot (*Seconds per shot*, default 5s).
+5. **Edits**: the clips in script order on a frame-accurate timeline, joined with transitions (dissolve, whip pan, dip to black, and others). No voiceover and no music; the MP4 carries a silent audio track, because some ad platforms reject video-only files.
 7. **Delivers** the MP4 to the dashboard, with a preview and a download link.
 
 ## How the pieces fit
@@ -31,7 +30,7 @@ You paste a script with visual direction. The app then:
 
 1. Import this repo in Vercel.
 2. **Storage** tab: add **Neon Postgres** (sets `DATABASE_URL`) and a **Blob** store (sets `BLOB_READ_WRITE_TOKEN`).
-3. **Environment variables:** `HF_API_KEY`, `ELEVENLABS_API_KEY`, `APP_PASSWORD`, `AUTH_SECRET`.
+3. **Environment variables:** `HF_API_KEY`, `APP_PASSWORD`, `AUTH_SECRET`. (`ELEVENLABS_API_KEY` is no longer needed: the edit is visual-only.)
 4. Deploy. Tables are created automatically on first request.
 
 Vercel **Pro** is recommended for long ads, because it allows longer function durations for the final assembly. Workflows run on Vercel's managed queue with no extra setup.
@@ -69,5 +68,3 @@ Transition: whip pan            ← optional, otherwise the project default
 ## Accounts
 
 - **Higgsfield:** the API uses its own prepaid balance at console.higgsfield.ai, separate from the web app subscription. Kling 3.0 Standard costs about $0.07 per second of video. The review screen shows an estimate before you approve.
-- **ElevenLabs:** free plans can only use *premade* voices via the API, and get 10k characters a month. Library voices need a paid plan.
-- **Music:** upload public-domain *recordings* (e.g. from Musopen) to Library → Music. The compositions are public domain, but most recordings are not.

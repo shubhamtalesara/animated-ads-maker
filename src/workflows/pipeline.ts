@@ -12,12 +12,10 @@ import {
   pollVideoPartStep,
   prepareVideoStep,
   progressStep,
-  renderAudioStep,
   renderPieceStep,
   setStatusStep,
   submitImagesStep,
   submitVideoPartStep,
-  voiceoverStep,
 } from "./steps";
 
 const CHUNK = 8;
@@ -64,19 +62,15 @@ export async function generateAssetsWorkflow(
   const targeted = Boolean(opts.shotIds?.length || opts.sceneIds?.length);
   const ids = await listIdsStep(projectId);
   const shotIds = targeted ? (opts.shotIds ?? []) : ids.shots.filter((s) => opts.all || !s.imageDone).map((s) => s.id);
-  const sceneIds = targeted ? (opts.sceneIds ?? []) : ids.scenes.filter((s) => opts.all || !s.voDone).map((s) => s.id);
 
   if (!targeted) await setStatusStep(projectId, "generating", "Generating images and voiceover…");
 
-  const voJob = (async () => {
-    for (const id of sceneIds) await voiceoverStep(id); // sequential: keeps ElevenLabs within concurrency limits
-  })();
 
   const runs = [];
   for (const id of shotIds) runs.push(await start(shotImagesWorkflow, [id]));
   const imgJob = Promise.allSettled(runs.map((r) => r.returnValue));
 
-  await Promise.all([voJob, imgJob]);
+  await imgJob;
   if (!targeted) await finishGenerationStep(projectId);
 }
 
@@ -155,10 +149,8 @@ async function renderProject(projectId: string) {
     return;
   }
   try {
-    await setStatusStep(projectId, "rendering", "Mixing voiceover and music…");
-    const audio = await renderAudioStep(projectId);
     await setStatusStep(projectId, "rendering", "Assembling the final video…");
-    await finalizeStep(projectId, urls, audio);
+    await finalizeStep(projectId, urls);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     await setStatusStep(projectId, "failed", undefined, `Render failed: ${msg.slice(0, 800)}`);

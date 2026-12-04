@@ -44,7 +44,7 @@ function Slider({ label, value, min, max, step, onChange, hint }: { label: strin
     <div>
       <div className="mb-1 flex justify-between text-sm">
         <span className="text-zinc-200">{label}</span>
-        <span className="tabular-nums text-zinc-400">{value.toFixed(2)}</span>
+        <span className="tabular-nums text-zinc-400">{step >= 1 ? `${value}s` : value.toFixed(2)}</span>
       </div>
       <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full accent-violet-500" />
       {hint && <div className="text-xs text-zinc-500">{hint}</div>}
@@ -56,7 +56,7 @@ export function SettingsForm({
   value,
   onChange,
   music,
-  sections = ["voice", "images", "animation", "edit"],
+  sections = ["images", "animation", "edit"],
 }: {
   value: ProjectSettings;
   onChange: (s: ProjectSettings) => void;
@@ -208,25 +208,15 @@ export function SettingsForm({
               <TransitionSelect value={value.shotTransition} onChange={(v) => set("shotTransition", v)} />
             </div>
           </div>
-          <div>
-            <Label>Background music</Label>
-            <select
-              className={inputCls}
-              value={value.musicTrackId ?? ""}
-              onChange={(e) => set("musicTrackId", e.target.value || null)}
-            >
-              <option value="">No music</option>
-              <option value="random">Random track from library</option>
-              {music.map((m) => (
-                <option key={m.id} value={m.id}>{m.label}</option>
-              ))}
-            </select>
-            {!music.length && <div className="mt-1 text-xs text-amber-400/80">Your music library is empty. Add tracks in Library → Music.</div>}
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Slider label="Music volume" value={value.musicVolume} min={0} max={0.6} step={0.01} onChange={(v) => set("musicVolume", v)} hint="Ducks automatically under the voice" />
-            <Slider label="Pause after each line (s)" value={value.scenePadding} min={0} max={2} step={0.05} onChange={(v) => set("scenePadding", v)} />
-          </div>
+          <Slider
+            label="Seconds per shot"
+            value={value.clipSeconds ?? 5}
+            min={3}
+            max={15}
+            step={1}
+            onChange={(v) => set("clipSeconds", v)}
+            hint="How long each animated clip stays on screen. Longer = higher animation cost."
+          />
           <div>
             <Label>Output</Label>
             <select className={inputCls} value={value.outputHeight} onChange={(e) => set("outputHeight", Number(e.target.value) as 1920 | 1280)}>

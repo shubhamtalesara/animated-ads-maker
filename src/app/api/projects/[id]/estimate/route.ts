@@ -17,7 +17,7 @@ export const GET = handle(async (_req: Request, ctx: RouteContext<"/api/projects
   let requests = 0;
   plan.units.forEach((u, i) => {
     if (byShot.get(u.shotId)?.video_status === "done" && byShot.get(u.shotId)?.clip_url) return;
-    const parts = planClipDurations(plan.timeline.needed[i] + 0.25, model.durations);
+    const parts = planClipDurations(Math.max(1, plan.timeline.needed[i] - 0.5), model.durations);
     seconds += parts.reduce((a, b) => a + b, 0);
     requests += parts.length;
   });

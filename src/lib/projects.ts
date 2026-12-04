@@ -18,12 +18,13 @@ export function defaultSettings(style = ""): ProjectSettings {
     similarity: 0.75,
     styleExaggeration: 0.2,
     speed: 1,
-    musicTrackId: "random",
+    musicTrackId: null,
     musicVolume: 0.22,
     sceneTransition: t.scene,
     shotTransition: t.shot,
     scenePadding: 0.5,
     outputHeight: 1920,
+    clipSeconds: 5,
   };
 }
 
